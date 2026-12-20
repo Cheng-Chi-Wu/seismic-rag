@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seismic-RAG — Evaluation &amp; Abstention Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --surface: #f1f5f9;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --accent-fg: #ffffff;
+      --emerald: #059669;
+      --sky: #0284c7;
+      --amber: #d97706;
+      --rose: #dc2626;
+      --slate: #94a3b8;
+    }
+    html.dark {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface: #1e293b;
+      --border: #334155;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-fg: #042f2e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .badge {
+      display: inline-block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0; font-size: 24px; font-weight: 700; }
+    h2 { margin: 0 0 4px 0; font-size: 18px; font-weight: 650; }
+    h3 { margin: 0 0 8px 0; font-size: 14px; font-weight: 650; }
+    p.sub { margin: 4px 0 0 0; font-size: 13px; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      cursor: pointer;
+    }
+    button.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    button.pill { padding: 5px 11px; font-size: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 18px; }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--emerald); margin-top: 3px; font-weight: 500; }
+    .kpi-sub.neutral { color: var(--muted); }
+    .hidden { display: none; }
+    .bar-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .strat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+    .strat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .strat-row { display: flex; justify-content: space-between; font-size: 12.5px; margin-top: 6px; }
+    .slider-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+    input[type="range"] { width: 100%; margin: 10px 0; cursor: pointer; }
+    .stat-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; text-align: center; }
+    .stat-3 > div {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .dist-wrap {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .track {
+      position: relative;
+      height: 34px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 6px;
+    }
+    .dot {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      opacity: 0.9;
+      cursor: pointer;
+    }
+    .thr-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--amber);
+      pointer-events: none;
+    }
+    .err-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+    .case-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 12.5px;
+    }
+    .tag-bad { color: var(--rose); font-weight: 600; }
+    .tag-good { color: var(--emerald); font-weight: 600; }
+    .tag-warn { color: var(--amber); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="header-top">
+        <div>
+          <span class="badge">FEMA P-749 (2022) + FEMA P-1050-1 (2015) · 647 Indexable Content Pages</span>
+          <h1>Seismic-RAG Evaluation Dashboard</h1>
+          <p class="sub">
+            Frozen 50-question golden test set (25 factoid · 15 multi-source comparative · 10 near-miss decoys) + page-disjoint 12-question dev calibration set
+          </p>
+        </div>
+        <div class="btn-row">
+          <button id="tab-btn-ablation" class="active" onclick="switchTab('ablation')">1. Ablations</button>
+          <button id="tab-btn-abstention" onclick="switchTab('abstention')">2. Abstention Simulator</button>
+          <button id="tab-btn-audit" onclick="switchTab('audit')">3. Audit &amp; Error Analysis</button>
+          <button onclick="document.documentElement.classList.toggle('dark')" title="Toggle Light/Dark theme">Theme</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Best Retrieval nDCG@10</div>
+          <div class="kpi-val">0.907</div>
+          <div class="kpi-sub">+0.358 vs Fixed Dense Baseline (0.549)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Best MRR / Recall@5</div>
+          <div class="kpi-val">0.921 / 0.963</div>
+          <div class="kpi-sub">Recall@10 reaches 0.975</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Abstention AUROC</div>
+          <div class="kpi-val">0.988</div>
+          <div class="kpi-sub neutral">0/40 false abst. · 0.995 on Fixed Hybrid+Rerank</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Token &amp; Page Hygiene</div>
+          <div class="kpi-val">0 / 2,890</div>
+          <div class="kpi-sub neutral">Chunks exceeding 384 tokens (header included)</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAB 1 -->
+    <section id="tab-ablation" class="card">
+      <div class="header-top">
+        <div>
+          <h2>8-Configuration Retrieval Ablation</h2>
+          <p class="sub">Switch metrics to inspect chunking strategy, contextual headers, Stage-1 retriever, and cross-encoder reranking.</p>
+        </div>
+        <div class="btn-row" id="metric-pills"></div>
+      </div>
+      <div id="ablation-bars" class="bar-list"></div>
+
+      <div style="margin-top: 26px;">
+        <h2>Stratified Performance: Baseline (Run 1) vs. Best (Run 6)</h2>
+        <p class="sub">Evaluated at chunk-independent (doc_id, pdf_page) granularity across 40 answerable golden queries.</p>
+        <div id="stratified-cards" class="strat-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab-abstention" class="card hidden">
+      <div class="header-top">
+        <div>
+          <h2>Stage-1 Abstention Threshold Explorer (Run 6)</h2>
+          <p class="sub">Drag the BAAI/bge-reranker-base logit threshold to inspect trade-offs across 40 answerable queries and 10 near-miss decoys.</p>
+        </div>
+        <div class="btn-row">
+          <button class="pill" onclick="setThreshold(DATA.dev_threshold)">Dev-Calibrated (<span id="dev-thr-btn"></span>)</button>
+          <button class="pill" onclick="setThreshold(2.06)">Balanced (2.06)</button>
+          <button class="pill" onclick="setThreshold(2.80)">100% Decoy Gate (2.80)</button>
+        </div>
+      </div>
+
+      <div class="slider-box">
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+          <span>Threshold (Top-1 Reranker Logit): <span id="thr-label" class="mono"></span></span>
+          <span style="font-size:12px; color:var(--muted); font-weight:400;">score &lt; threshold &rarr; ABSTAIN &nbsp;|&nbsp; score &ge; threshold &rarr; PASS</span>
+        </div>
+        <input id="thr-slider" type="range" min="-5.0" max="6.0" step="0.05" value="1.06" oninput="renderAbstention()" />
+        <div class="stat-3">
+          <div>
+            <div class="kpi-label">Decoy Abstention Rate</div>
+            <div id="stat-decoy" style="font-size:19px; font-weight:700; margin-top:4px;"></div>
+          </div>
+          <div>
+            <div class="kpi-label">False Abstention Rate</div>
+            <div id="stat-false" style="font-size:19px; font-weight:700; margin-top:4px;"></div>
+          </div>
+          <div>
+            <div class="kpi-label">Overall Gate Accuracy</div>
+            <div id="stat-acc" style="font-size:19px; font-weight:700; margin-top:4px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dist-wrap">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          Top-1 Reranker Logit distribution across all 50 golden queries (hover dots for query details; amber line = threshold)
+        </div>
+        <div>
+          <div style="font-size:12.5px; font-weight:600;">Answerable Queries (N=40)</div>
+          <div id="track-ans" class="track"></div>
+        </div>
+        <div style="margin-top:12px;">
+          <div style="font-size:12.5px; font-weight:600;">Near-Miss Decoys (N=10)</div>
+          <div id="track-dec" class="track"></div>
+        </div>
+        <div id="thr-line" class="thr-line"></div>
+      </div>
+
+      <h3>Misclassified Queries at Current Threshold</h3>
+      <div id="abst-errors"></div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab-audit" class="card hidden">
+      <h2>Independent Adversarial Audit Impact (Claude Code CLI)</h2>
+      <p class="sub">Fixing context-window overflow, cross-page section leakage, and front-matter index pollution discovered during read-only independent review.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Audit Check</th>
+            <th>Before Audit Fix</th>
+            <th>After Fix &amp; Full Rebuild</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Chunks exceeding 384 tokens</strong></td>
+            <td class="tag-bad">Section 938/2,117 · Fixed 929/2,147 (reranker truncation)</td>
+            <td class="tag-good">0 / 2,890 · 0 / 2,094 (strict budget incl. header)</td>
+          </tr>
+          <tr>
+            <td><strong>Multi-page section attribution</strong></td>
+            <td class="tag-bad">187 sub-chunks inherited full group pdf_pages</td>
+            <td class="tag-good">40 genuine boundary chunks only (atomic page tracking)</td>
+          </tr>
+          <tr>
+            <td><strong>TOC / Glossary index noise</strong></td>
+            <td class="tag-bad">84 navigation/glossary chunks polluted top-10 results</td>
+            <td class="tag-good">90 front/back-matter pages excluded (647 content pages indexed)</td>
+          </tr>
+          <tr>
+            <td><strong>Run 6 (`section+hybrid+rerank+hdr`)</strong></td>
+            <td>MRR 0.742 · nDCG@10 0.769 · Recall@5 0.812</td>
+            <td class="tag-good">MRR 0.921 · nDCG@10 0.907 · Recall@5 0.963</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:24px;">
+        <h2>Residual Error Taxonomy (Run 6)</h2>
+        <p class="sub">Only 2 comparative queries missed full Recall@10 (0.50), plus 2 borderline decoys motivating Stage-2 LLM verification.</p>
+        <div class="case-grid">
+          <div class="case-card">
+            <h3>Retrieval Miss: g_31 (Comparative, R@10 = 0.50)</h3>
+            <p class="sub">Structural vs. nonstructural MCE performance goals (expected C12.1 p.245 + C13.1 p.333).</p>
+            <p style="margin:8px 0 0 0;">Found C13.1 p.333 at rank 2, but high-level INTENT (p.41) and C11.5 (p.236) saturated top-10 slots ahead of C12.1.</p>
+          </div>
+          <div class="case-card">
+            <h3>Retrieval Miss: g_33 (Comparative, R@10 = 0.50)</h3>
+            <p class="sub">Chapter 24 rationale (C24.1 p.539) vs. system exclusions (24.1.1 p.193).</p>
+            <p style="margin:8px 0 0 0;">Commentary C24.1 (pp.539–542) repeated "rationale / Chapter 24 / SDC B" heavily, saturating top ranks and pushing p.193 past rank 10.</p>
+          </div>
+          <div class="case-card">
+            <h3>Decoy False-Pass: g_47 (logit = 1.1801)</h3>
+            <p class="sub">Asked for ANSI/AISC 358 RBS flange cut radius formula (absent from corpus).</p>
+            <p style="margin:8px 0 0 0;">Matched FEMA P-749 p.129 (8.8.3 Moment Frames) conceptually, demonstrating why Stage-2 LLM prompt abstention is needed.</p>
+          </div>
+          <div class="case-card">
+            <h3>Implicit Decoy False-Pass: g_48 (logit = 2.7734)</h3>
+            <p class="sub">Asked for tsunami inundation map return period &amp; velocity multiplier without naming an external code.</p>
+            <p style="margin:8px 0 0 0;">Collided on "return period" terminology in FEMA P-749 p.97 (7.2 Design Response Spectra).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DATA = {"runs": [{"name": "1_fixed_dense_hdr", "label": "1. Fixed + Dense + Header (Baseline)", "r3": 0.575, "r5": 0.6625, "r10": 0.7875, "p5": 0.165, "mrr": 0.5148, "ndcg10": 0.5492, "auroc": 0.9325}, {"name": "2_section_dense_hdr", "label": "2. Section + Dense + Header", "r3": 0.6125, "r5": 0.6875, "r10": 0.825, "p5": 0.185, "mrr": 0.604, "ndcg10": 0.6033, "auroc": 0.9625}, {"name": "3_section_bm25_hdr", "label": "3. Section + BM25 + Header", "r3": 0.8625, "r5": 0.8875, "r10": 0.9375, "p5": 0.235, "mrr": 0.8708, "ndcg10": 0.8526, "auroc": null}, {"name": "4_section_hybrid_rrf_hdr", "label": "4. Section + Hybrid RRF + Header", "r3": 0.7625, "r5": 0.8125, "r10": 0.95, "p5": 0.21, "mrr": 0.7998, "ndcg10": 0.7775, "auroc": null}, {"name": "5_section_dense_rerank_hdr", "label": "5. Section + Dense + Rerank + Header", "r3": 0.8375, "r5": 0.8625, "r10": 0.875, "p5": 0.225, "mrr": 0.8869, "ndcg10": 0.8406, "auroc": 0.9925}, {"name": "6_section_hybrid_rerank_hdr", "label": "6. Section + Hybrid + Rerank + Header ★", "r3": 0.9, "r5": 0.9625, "r10": 0.975, "p5": 0.26, "mrr": 0.9208, "ndcg10": 0.907, "auroc": 0.9875}, {"name": "7_section_hybrid_rerank_nohdr", "label": "7. Section + Hybrid + Rerank (No Header)", "r3": 0.775, "r5": 0.8875, "r10": 0.9125, "p5": 0.235, "mrr": 0.8467, "ndcg10": 0.8236, "auroc": 0.94}, {"name": "8_fixed_hybrid_rerank_hdr", "label": "8. Fixed + Hybrid + Rerank + Header", "r3": 0.7875, "r5": 0.8875, "r10": 0.95, "p5": 0.24, "mrr": 0.8177, "ndcg10": 0.8234, "auroc": 0.995}], "stratified": [{"title": "Factoid (N=25)", "base": {"r5": 0.8, "mrr": 0.47, "ndcg10": 0.571}, "best": {"r5": 1.0, "mrr": 0.933, "ndcg10": 0.95}}, {"title": "Comparative (N=15)", "base": {"r5": 0.433, "mrr": 0.59, "ndcg10": 0.513}, "best": {"r5": 0.9, "mrr": 0.9, "ndcg10": 0.834}}, {"title": "Table / Eq (N=16)", "base": {"r5": 0.688, "mrr": 0.432, "ndcg10": 0.506}, "best": {"r5": 1.0, "mrr": 0.896, "ndcg10": 0.915}}, {"title": "Prose Only (N=24)", "base": {"r5": 0.646, "mrr": 0.57, "ndcg10": 0.578}, "best": {"r5": 0.938, "mrr": 0.938, "ndcg10": 0.902}}], "points": [{"id": "g_01", "cat": "factoid", "ans": true, "score": 8.3815, "q": "In FEMA P-749, what are the three spectral parameters derived from the design response spectrum used to determine SDC and in ELF analysis?", "top1": "fema_p749 p.[101] (Part B: Engineering Audience > Chapter 7: Determ)"}, {"id": "g_02", "cat": "factoid", "ans": true, "score": 9.0509, "q": "What are the three intermediate site classes introduced in ASCE/SEI 7-22 as described in FEMA P-749 Chapter 7?", "top1": "fema_p749 p.[97] (Part B: Engineering Audience > Chapter 7: Determ)"}, {"id": "g_03", "cat": "factoid", "ans": true, "score": 7.4785, "q": "Over what soil depth below the ground surface is average shear wave velocity vs measured to determine site class in FEMA P-749?", "top1": "fema_p749 p.[96] (Part B: Engineering Audience > <mark>ASCE/SEI 7-)"}, {"id": "g_04", "cat": "factoid", "ans": true, "score": 4.8541, "q": "According to FEMA P-749 Section 7.4, how many Seismic Design Categories (SDCs) exist and what range do they span?", "top1": "fema_p749 p.[102] (Part B: Engineering Audience > 7.4 Assign Seismi)"}, {"id": "g_05", "cat": "factoid", "ans": true, "score": 4.6204, "q": "In FEMA P-749 Table 7-3, what Modified Mercalli Intensity (MMI) shaking level corresponds to Risk Category I, II, and III structures in SDC E?", "top1": "fema_p749 p.[102] (Part B: Engineering Audience > Table 7-3 Seismic)"}, {"id": "g_06", "cat": "factoid", "ans": true, "score": 6.5387, "q": "In FEMA P-749 Section 8.4, what minimum lateral force percentage of structure weight must SDC A structures resist at each level?", "top1": "fema_p749 p.[115] (Part B: Engineering Audience > Chapter 8: Design)"}, {"id": "g_07", "cat": "factoid", "ans": true, "score": 5.2696, "q": "What equation defines the design story drift Delta in FEMA P-749 Section 8.6, and what range does the acceptable drift ratio Delta_a span?", "top1": "fema_p749 p.[124] (Part B: Engineering Audience > Chapter 8: Design)"}, {"id": "g_08", "cat": "factoid", "ans": true, "score": 3.7088, "q": "In FEMA P-749 Section 8.6, what is the maximum allowable stability coefficient theta_max for P-delta instability?", "top1": "fema_p749 p.[125] (Part B: Engineering Audience > Chapter 8: Design)"}, {"id": "g_09", "cat": "factoid", "ans": true, "score": 7.5694, "q": "In FEMA P-749 Section 8.4.1, what percentages of storage load and flat-roof ground snow load (>= 30 psf) are included in the seismic weight W?", "top1": "fema_p749 p.[117] (Part B: Engineering Audience > Chapter 8: Design)"}, {"id": "g_10", "cat": "factoid", "ans": true, "score": 6.5747, "q": "In FEMA P-749 Section 8.4.2, how is a structure tested for sufficient redundancy via notional element removal?", "top1": "fema_p749 p.[118] (Part B: Engineering Audience > 8.4.2 Redundancy)"}, {"id": "g_11", "cat": "factoid", "ans": true, "score": 6.6684, "q": "In FEMA P-749 Section 9.2, what formula calculates the height amplification factor Hf when the building's fundamental period Ta is unknown?", "top1": "fema_p749 p.[137] (Part B: Engineering Audience > Chapter 9: Anchor)"}, {"id": "g_12", "cat": "factoid", "ans": true, "score": 8.8145, "q": "According to FEMA P-749 Section 10.2, which Risk Categories are subject to ASCE/SEI 7 tsunami-resistant design criteria?", "top1": "fema_p749 p.[146] (Part B: Engineering Audience > 10.2 Design for T)"}, {"id": "g_13", "cat": "factoid", "ans": true, "score": 4.8641, "q": "In FEMA P-749 Section 10.1, what collapse prevention confidence target do the PEER TBI Guidelines provide for MCER shaking?", "top1": "fema_p749 p.[145] (Part B: Engineering Audience > Chapter 10: Speci)"}, {"id": "g_14", "cat": "factoid", "ans": true, "score": 4.945, "q": "In FEMA P-1050-1 Table 11.4-1, what is the default minimum value of Fa when Site Class D is selected without geotechnical data, and what is Fa for Site Class E at Ss = 0.75?", "top1": "fema_p1050_1 p.[53] (PART 1, PROVISIONS > Chapter 11, Seismic Design )"}, {"id": "g_15", "cat": "factoid", "ans": true, "score": 6.5599, "q": "In FEMA P-1050-1 Table 11.6-1, what Seismic Design Category is assigned to a Risk Category IV building when 0.167 <= SDS < 0.33?", "top1": "fema_p1050_1 p.[55] (PART 1, PROVISIONS > Table 11.6-1  Seismic Desig)"}, {"id": "g_16", "cat": "factoid", "ans": true, "score": 5.9942, "q": "In FEMA P-1050-1 Table 11.8-1, what is the site coefficient FPGA for Site Class E when MCEG PGA = 0.3?", "top1": "fema_p1050_1 p.[56] (PART 1, PROVISIONS > Chapter 11, Seismic Design )"}, {"id": "g_17", "cat": "factoid", "ans": true, "score": 7.8587, "q": "In FEMA P-1050-1 Section 12.2.1.1, what maximum conditional probability of collapse under MCER shaking is permitted for Risk Category II structures when qualifying an alternative seismic system?", "top1": "fema_p1050_1 p.[58] (PART 1, PROVISIONS > Chapter 12, Seismic Design )"}, {"id": "g_18", "cat": "factoid", "ans": true, "score": 4.6811, "q": "According to FEMA P-1050-1 Table 12.6-1, when is Equivalent Lateral Force (ELF) analysis NOT permitted (NP) for SDC D, E, or F structures?", "top1": "fema_p1050_1 p.[270] (PART 2, COMMENTARY > C12.6 ANALYSIS PROCEDURE SE)"}, {"id": "g_19", "cat": "factoid", "ans": true, "score": 5.4325, "q": "In FEMA P-1050-1 Section 12.10.3.4, what multiplier applies to transfer diaphragm collectors and their connections in SDC C through F (outside light-frame exceptions)?", "top1": "fema_p1050_1 p.[303] (PART 2, COMMENTARY > C12.10.3.4 Collectors)"}, {"id": "g_20", "cat": "factoid", "ans": true, "score": 6.606, "q": "In FEMA P-1050-1 Table 12.13-1, what are the geotechnical resistance factors phi for soil-foundation lateral bearing pressure and sliding?", "top1": "fema_p1050_1 p.[70] (PART 1, PROVISIONS > Table 12.13-1  Resistance F)"}, {"id": "g_21", "cat": "factoid", "ans": true, "score": 6.1678, "q": "In FEMA P-1050-1 Section 12.10-11/12, what values of the mode shape factor zs are specified for Buckling Restrained Braced Frames versus Moment-Resisting Frames?", "top1": "fema_p1050_1 p.[67] (PART 1, PROVISIONS > Chapter 12, Seismic Design )"}, {"id": "g_22", "cat": "factoid", "ans": true, "score": 4.6161, "q": "In FEMA P-1050-1 Section 15.4.1, what is the lower bound on base shear after soil-structure interaction (SSI) foundation damping reduction for nonbuilding structures?", "top1": "fema_p1050_1 p.[83] (PART 1, PROVISIONS > 15.4.1 Design Basis)"}, {"id": "g_23", "cat": "factoid", "ans": true, "score": 6.8561, "q": "In FEMA P-1050-1 Section 17.5.3.1, what equation determines the maximum lateral displacement DM of a seismic isolation system?", "top1": "fema_p1050_1 p.[104] (PART 1, PROVISIONS > 17.5.3.1 Maximum Displaceme)"}, {"id": "g_24", "cat": "factoid", "ans": true, "score": 2.925, "q": "In FEMA P-1050-1 Section 19.2.2.1, how is the SSI-modified general design spectral acceleration S_tilde_a defined on the constant-acceleration plateau (T0 <= T <= Ts)?", "top1": "fema_p1050_1 p.[152] (PART 1, PROVISIONS > 19.2.2.1 SSI Modified Gener)"}, {"id": "g_25", "cat": "factoid", "ans": true, "score": 4.5731, "q": "In FEMA P-1050-1 Section 24.1.1, when is a nonstructural component disqualified from Chapter 24 and classified instead as a nonbuilding structure?", "top1": "fema_p1050_1 p.[193] (PART 1, PROVISIONS > 24.1.1 Scope and Applicabil)"}, {"id": "g_26", "cat": "comparative", "ans": true, "score": 3.1278, "q": "Compare how FEMA P-749 introduces weak-story / soft-story failures in Chapter 4 versus the quantitative stiffness threshold and SDC prohibition in Chapter 8.", "top1": "fema_p749 p.[63] (Part A: General Audience > Chapter 4: Key Featur)"}, {"id": "g_27", "cat": "comparative", "ans": true, "score": 3.0921, "q": "Compare how FEMA P-749 Chapter 5 explains the lateral load role and damage tolerance of building-frame systems with Section 8.1.2's comparison of concentrically, eccentrically, and buckling-restrained braced frames.", "top1": "fema_p749 p.[79] (Part A: General Audience > Chapter 5: How Common)"}, {"id": "g_28", "cat": "comparative", "ans": true, "score": 3.3272, "q": "Compare the nonstructural bracing scope in SDC B versus SDC C+ in FEMA P-749 Chapter 9 with the MCE vs. design-earthquake performance goals in FEMA P-1050-1 Commentary Section C13.1.", "top1": "fema_p1050_1 p.[333] (PART 2, COMMENTARY > C13.1 GENERAL)"}, {"id": "g_29", "cat": "comparative", "ans": true, "score": 4.1158, "q": "Compare the life-safety objective of standard ASCE/SEI 7 buildings in FEMA P-749 Chapter 3 with the performance-based objectives (ASCE/SEI 41 / PEER TBI) in Chapter 10.", "top1": "fema_p749 p.[144] (Part B: Engineering Audience > Chapter 10: Speci)"}, {"id": "g_30", "cat": "comparative", "ans": true, "score": 1.3352, "q": "Compare how FEMA P-749 Section 8.2 defines R and Cd with how FEMA P-1050-1 Commentary Section C12.1 explains design forces and Cd-scaled deformations.", "top1": "fema_p1050_1 p.[245] (PART 2, COMMENTARY > C12.1 STRUCTURAL DESIGN BAS)"}, {"id": "g_31", "cat": "comparative", "ans": true, "score": 5.3992, "q": "Compare the seismic performance goals for structural systems versus nonstructural components under MCE ground motions in FEMA P-1050-1 Commentary.", "top1": "fema_p1050_1 p.[41] (INTENT > 1.1.3 Hazardous Materials)"}, {"id": "g_32", "cat": "comparative", "ans": true, "score": 4.9111, "q": "Compare FEMA P-1050-1 Section 16.2.2 Method 1 vs. Method 2 target response spectra with the Risk Category collapse probability targets in Commentary C16.1.2.", "top1": "fema_p1050_1 p.[86] (PART 1, PROVISIONS > 16.2.2.2 Method 2)"}, {"id": "g_33", "cat": "comparative", "ans": true, "score": 2.3866, "q": "Compare the stated rationale for introducing Chapter 24 (SDC B alternative design) in FEMA P-1050-1 Commentary C24.1 against the system exclusions in Section 24.1.1.", "top1": "fema_p1050_1 p.[539] (PART 2, COMMENTARY > C24.1 GENERAL)"}, {"id": "g_34", "cat": "comparative", "ans": true, "score": 7.4548, "q": "Compare the vertical seismic load effect Ev in FEMA P-1050-1 Section 12.4.2.2 with the historical 2/3 horizontal-to-vertical ground motion assumption discussed in Commentary C23.1.1.", "top1": "fema_p1050_1 p.[267] (PART 2, COMMENTARY > C12.4.2.2 Vertical Seismic )"}, {"id": "g_35", "cat": "comparative", "ans": true, "score": 3.24, "q": "Compare FEMA P-1050-1 Section 11.4.7 triggers for site-specific site response analysis on Site Class F with Commentary Section C20.3.1 on Site Class F coefficients.", "top1": "fema_p1050_1 p.[54] (PART 1, PROVISIONS > Chapter 11, Seismic Design )"}, {"id": "g_36", "cat": "comparative", "ans": true, "score": 5.2293, "q": "Compare the foundation overturning reduction percentage and conditions in FEMA P-1050-1 Section 12.13.4 for ELF analysis versus modal analysis.", "top1": "fema_p1050_1 p.[69] (PART 1, PROVISIONS > Chapter 12, Seismic Design )"}, {"id": "g_37", "cat": "comparative", "ans": true, "score": 2.3317, "q": "Compare how FEMA P-749 Section 8.1.1 differentiates plywood vs. plaster/gypsum light-frame walls with the wood-sheathed diaphragm reduction factor Rs in FEMA P-1050-1 Table 12.10-1.", "top1": "fema_p1050_1 p.[68] (PART 1, PROVISIONS > Table 12.10-1  Diaphragm De)"}, {"id": "g_38", "cat": "comparative", "ans": true, "score": 3.7161, "q": "Compare the framing philosophy and earthquake damage modes of Moment-Resisting Frame systems (FEMA P-749 Chapter 5 & Section 8.1.3) with Dual Systems (Section 8.1.4).", "top1": "fema_p749 p.[110] (Part B: Engineering Audience > 8.1.4 Dual System)"}, {"id": "g_39", "cat": "comparative", "ans": true, "score": 2.5854, "q": "Compare the two definitions of displacement in FEMA P-1050-1 Chapter 17 (Maximum Displacement vs. Total Maximum Displacement) and how Total Maximum Displacement governs building separation.", "top1": "fema_p1050_1 p.[93] (PART 1, PROVISIONS > 17.1.2 Definitions)"}, {"id": "g_40", "cat": "comparative", "ans": true, "score": 2.6735, "q": "Compare how FEMA P-749 Section 10.3 introduces soil-structure interaction (SSI) concepts with the analytical SSI requirements in FEMA P-1050-1 Section 19.1.1.", "top1": "fema_p1050_1 p.[502] (PART 2, COMMENTARY > Commentary to Chapter 19, S)"}, {"id": "g_41", "cat": "decoy", "ans": false, "score": -4.3017, "q": "What are the exact wind speed contour values for Risk Category II buildings in Miami-Dade County under ASCE/SEI 7-22 Figure 26.5-1B?", "top1": "fema_p749 p.[102] (Part B: Engineering Audience > 7.4 Assign Seismi)"}, {"id": "g_42", "cat": "decoy", "ans": false, "score": -0.951, "q": "In AASHTO LRFD Bridge Design Specifications Section 3.10, what seismic zone corresponds to a 1-second spectral acceleration SD1 of 0.45g?", "top1": "fema_p1050_1 p.[328] (PART 2, COMMENTARY > REFERENCES)"}, {"id": "g_43", "cat": "decoy", "ans": false, "score": -2.9968, "q": "What is the two-way punching shear strength reduction factor and critical perimeter equation in ACI 318-19 Section 22.6?", "top1": "fema_p1050_1 p.[306] (PART 2, COMMENTARY > CAST-IN-PLACE CONCRETE DIAP)"}, {"id": "g_44", "cat": "decoy", "ans": false, "score": -2.8298, "q": "Under Eurocode 8 (EN 1998-1), how is the soil factor S defined for Ground Type C under Type 1 elastic response spectra?", "top1": "fema_p1050_1 p.[499] (PART 2, COMMENTARY > Commentary to Chapter 18, S)"}, {"id": "g_45", "cat": "decoy", "ans": false, "score": -3.7354, "q": "In FEMA P-58 Volume 1, what lognormal dispersion parameter beta is recommended for fragility functions derived solely from expert judgment?", "top1": "fema_p1050_1 p.[444] (PART 2, COMMENTARY > Table C16-3b  Assumed Varia)"}, {"id": "g_46", "cat": "decoy", "ans": false, "score": -1.8417, "q": "According to the 2024 International Building Code (IBC) Chapter 19, what is the minimum compressive strength f'c for cast-in-place drilled piers in Seismic Design Category D?", "top1": "fema_p1050_1 p.[355] (PART 2, COMMENTARY > Table** **<u>C13.5-1  Summa)"}, {"id": "g_47", "cat": "decoy", "ans": false, "score": 1.1801, "q": "What is the prequalified Reduced Beam Section (RBS) flange cut radius formula for special steel moment connections in ANSI/AISC 358?", "top1": "fema_p749 p.[129] (Part B: Engineering Audience > 8.8.3 Moment Fram)"}, {"id": "g_48", "cat": "decoy", "ans": false, "score": 2.7734, "q": "What exact tsunami inundation map return period and flow depth velocity multiplier are specified for coastal evacuation towers in FEMA P-749?", "top1": "fema_p749 p.[97] (Part B: Engineering Audience > 7.2 Obtain the De)"}, {"id": "g_49", "cat": "decoy", "ans": false, "score": -1.1205, "q": "What minimum post-tensioned unbonded tendon anchorage fatigue cycle count is required for precast concrete rocking walls?", "top1": "fema_p1050_1 p.[307] (PART 2, COMMENTARY > Precast Concrete Diaphragms)"}, {"id": "g_50", "cat": "decoy", "ans": false, "score": 0.0191, "q": "What target annual frequency of unacceptable seismic performance is required for Seismic Design Category 5 nuclear reactor containment structures?", "top1": "fema_p1050_1 p.[43] (INTENT > 2.1 Commentary to Section > 2.1.1 Struc)"}], "dev_threshold": 1.058};
+    let activeMetric = "ndcg10";
+    const METRICS = [
+      { key: "ndcg10", label: "nDCG@10" },
+      { key: "mrr", label: "MRR" },
+      { key: "r5", label: "Recall@5" },
+      { key: "r10", label: "Recall@10" },
+      { key: "r3", label: "Recall@3" },
+      { key: "p5", label: "Novel P@5" }
+    ];
+
+    document.getElementById("dev-thr-btn").textContent = DATA.dev_threshold.toFixed(2);
+    document.getElementById("thr-slider").value = DATA.dev_threshold.toFixed(2);
+
+    function switchTab(name) {
+      ["ablation", "abstention", "audit"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== name);
+        document.getElementById(`tab-btn-${t}`).classList.toggle("active", t === name);
+      });
+    }
+
+    function renderAblation() {
+      const pills = document.getElementById("metric-pills");
+      pills.innerHTML = METRICS.map(m =>
+        `<button class="pill ${m.key === activeMetric ? "active" : ""}" onclick="activeMetric='${m.key}';renderAblation();">${m.label}</button>`
+      ).join("");
+
+      const maxVal = Math.max(...DATA.runs.map(r => r[activeMetric]));
+      document.getElementById("ablation-bars").innerHTML = DATA.runs.map(r => {
+        const val = r[activeMetric];
+        const isBest = val === maxVal;
+        const color = isBest ? "var(--emerald)" : (r.name.startsWith("1_") ? "var(--slate)" : "var(--sky)");
+        return `
+          <div>
+            <div class="bar-head">
+              <span style="font-weight:${isBest ? "700" : "500"}">${r.label}</span>
+              <span class="mono" style="font-weight:${isBest ? "700" : "500"}; color:${isBest ? "var(--emerald)" : "var(--fg)"}">${val.toFixed(3)}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${Math.round(val * 100)}%; background:${color};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("stratified-cards").innerHTML = DATA.stratified.map(s => `
+        <div class="strat-card">
+          <h3>${s.title}</h3>
+          <div class="strat-row"><span style="color:var(--muted)">Recall@5</span><span>${s.base.r5.toFixed(3)} &rarr; <strong style="color:var(--emerald)">${s.best.r5.toFixed(3)}</strong></span></div>
+          <div class="strat-row"><span style="color:var(--muted)">MRR</span><span>${s.base.mrr.toFixed(3)} &rarr; <strong style="color:var(--emerald)">${s.best.mrr.toFixed(3)}</strong></span></div>
+          <div class="strat-row"><span style="color:var(--muted)">nDCG@10</span><span>${s.base.ndcg10.toFixed(3)} &rarr; <strong style="color:var(--emerald)">${s.best.ndcg10.toFixed(3)}</strong></span></div>
+        </div>
+      `).join("");
+    }
+
+    function setThreshold(val) {
+      document.getElementById("thr-slider").value = val;
+      renderAbstention();
+    }
+
+    function renderAbstention() {
+      const thr = parseFloat(document.getElementById("thr-slider").value);
+      document.getElementById("thr-label").textContent = thr.toFixed(2);
+
+      const minS = -5.0, maxS = 10.0;
+      const toPct = s => Math.max(1, Math.min(99, ((s - minS) / (maxS - minS)) * 100));
+
+      const trackAns = document.getElementById("track-ans");
+      const trackDec = document.getElementById("track-dec");
+      trackAns.innerHTML = "";
+      trackDec.innerHTML = "";
+
+      let decoyOk = 0, falseAbst = 0;
+      const errs = [];
+
+      DATA.points.forEach(p => {
+        const passed = p.score >= thr;
+        let bg = "var(--emerald)";
+        if (p.ans && !passed) {
+          falseAbst++;
+          bg = "var(--rose)";
+          errs.push({ kind: "False Abstain (Answerable Blocked)", cls: "tag-bad", p });
+        } else if (!p.ans && passed) {
+          bg = "var(--amber)";
+          errs.push({ kind: "False Pass (Decoy Not Blocked)", cls: "tag-warn", p });
+        } else if (!p.ans && !passed) {
+          decoyOk++;
+          bg = "var(--sky)";
+        }
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        dot.style.left = `${toPct(p.score)}%`;
+        dot.style.background = bg;
+        dot.title = `${p.id} (${p.cat}) | logit=${p.score.toFixed(2)} | ${p.q}`;
+        (p.ans ? trackAns : trackDec).appendChild(dot);
+      });
+
+      document.getElementById("thr-line").style.left = `${toPct(thr)}%`;
+      document.getElementById("stat-decoy").textContent = `${decoyOk}/10 (${decoyOk * 10}%)`;
+      document.getElementById("stat-false").textContent = `${falseAbst}/40 (${((falseAbst / 40) * 100).toFixed(1)}%)`;
+      const okTotal = decoyOk + (40 - falseAbst);
+      document.getElementById("stat-acc").textContent = `${okTotal}/50 (${okTotal * 2}%)`;
+
+      const errEl = document.getElementById("abst-errors");
+      errEl.innerHTML = errs.length === 0
+        ? `<div class="err-item"><span class="tag-good">All 50 golden queries classified accurately at this threshold (10/10 decoy abstentions, 0/40 false abstentions).</span></div>`
+        : errs.map(e => `
+          <div class="err-item">
+            <div>
+              <strong>${e.p.id}</strong> · <span class="${e.cls}">${e.kind}</span>
+              <div style="color:var(--muted); margin-top:2px;">${e.p.q}</div>
+            </div>
+            <div class="mono">logit = ${e.p.score.toFixed(3)} · ${e.p.top1}</div>
+          </div>
+        `).join("");
+    }
+
+    renderAblation();
+    renderAbstention();
+  </script>
+</body>
+</html>

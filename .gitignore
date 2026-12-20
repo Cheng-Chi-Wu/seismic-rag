@@ -1,0 +1,25 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_utils/
+.pytest_cache/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Large raw PDFs, copyrighted private corpora (e.g. ASCE 7), and generated indices
+data/raw/*.pdf
+data/private/
+data/processed/
+indexes/
+results/*.jsonl
+
+# OS
+.DS_Store
+
+# Personal planning notes (keep local only)
+RAG_Seismic_QA_Project_Spec_2026-12-06.md
