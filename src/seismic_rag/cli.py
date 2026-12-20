@@ -167,6 +167,17 @@ def evaluate() -> None:
     run_ablation_suite()
 
 
+@app.command(name="eval-generation")
+def evaluate_generation(
+    final_k: int = typer.Option(8, help="Number of reranked chunks passed to Claude."),
+    threshold: float = typer.Option(1.058, help="Stage-1 reranker logit abstention threshold."),
+) -> None:
+    """Run end-to-end 50-question Claude generation, citation, and faithfulness eval."""
+    from seismic_rag.eval.eval_generation import evaluate_generation_suite
+
+    evaluate_generation_suite(final_k=final_k, threshold=threshold)
+
+
 @app.command()
 def plot() -> None:
     """Generate ablation & abstention PNG charts from results/ into results/*.png."""

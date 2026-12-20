@@ -12,6 +12,7 @@ from seismic_rag.config import (
     RetrievedChunk,
 )
 from seismic_rag.eval.dashboard import build_dashboard_payload, generate_html_dashboard
+from seismic_rag.eval.eval_generation import _parse_judge_json
 from seismic_rag.eval.metrics import (
     calibrate_threshold_youden,
     evaluate_abstention,
@@ -332,3 +333,11 @@ def test_dashboard_generation(tmp_path) -> None:
     content = out_html.read_text(encoding="utf-8")
     assert "Seismic-RAG Evaluation Dashboard" in content
     assert "0.907" in content
+
+
+def test_parse_judge_json_handles_markdown_fences() -> None:
+    raw = '```json\n{"faithfulness": "faithful", "citation_support": "supported", "answer_correctness": "correct", "rationale": "Grounded."}\n```'
+    verdict = _parse_judge_json(raw)
+    assert verdict.faithfulness == "faithful"
+    assert verdict.citation_support == "supported"
+    assert verdict.answer_correctness == "correct"

@@ -67,8 +67,10 @@ with tab_qa:
                 "abstention defers to the LLM stage."
             )
 
+    default_q = st.query_params.get("q", "")
     query = st.text_input(
         "Ask a seismic design question (or test an out-of-scope decoy):",
+        value=default_q,
         placeholder="e.g., What is the vertical seismic load effect Ev equation in FEMA P-1050-1 Section 12.4.2.2?",
     )
 

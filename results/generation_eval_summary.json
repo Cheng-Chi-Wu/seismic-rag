@@ -1,0 +1,41 @@
+{
+  "model": "claude-sonnet-4-6",
+  "retrieval_config": "6_section_hybrid_rerank_hdr_gen",
+  "final_k": 8,
+  "stage1_threshold": 1.058,
+  "counts": {
+    "total": 50,
+    "answerable": 40,
+    "decoys": 10,
+    "answered": 40
+  },
+  "abstention": {
+    "stage1_decoy_abst": 8,
+    "twostage_decoy_abst": 10,
+    "stage1_false_abst": 0,
+    "twostage_false_abst": 0
+  },
+  "citations": {
+    "valid_id_count": 40,
+    "citation_presence_count": 40,
+    "gt_page_grounding_count": 40
+  },
+  "judge": {
+    "num_judged": 40,
+    "faithfulness": {
+      "faithful": 39,
+      "partial": 1,
+      "unfaithful": 0
+    },
+    "citation_support": {
+      "supported": 39,
+      "partial": 1,
+      "unsupported": 0
+    },
+    "answer_correctness": {
+      "correct": 38,
+      "partial": 2,
+      "incorrect": 0
+    }
+  }
+}

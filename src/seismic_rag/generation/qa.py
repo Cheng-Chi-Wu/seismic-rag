@@ -103,7 +103,7 @@ def resolve_citations(
 
 
 class ClaudeAnswerGenerator:
-    """Deterministic (temperature=0) Claude generator with two-stage abstention."""
+    """Claude generator with two-stage abstention and verified [Cn] citation resolution."""
 
     def __init__(self, model: str | None = None) -> None:
         load_dotenv()
@@ -156,7 +156,6 @@ class ClaudeAnswerGenerator:
         resp = self.client.messages.create(
             model=self.model,
             max_tokens=768,
-            temperature=0.0,
             system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": user_msg}],
         )

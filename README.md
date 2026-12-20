@@ -2,7 +2,9 @@
 
 **[Live Interactive Dashboard (Ablations & Abstention Simulator)](https://cheng-chi-wu.github.io/seismic-rag/)**
 
-An evaluation-driven Retrieval-Augmented Generation (RAG) system built over public FEMA seismic design publications (`FEMA P-749` and `FEMA P-1050-1`). Rather than stopping at a demo chatbot, the project treats **retrieval ablations, chunk-independent benchmarking, calibrated abstention, and error taxonomy** as the primary engineering deliverables.
+An evaluation-driven Retrieval-Augmented Generation (RAG) system built over public FEMA seismic design publications (`FEMA P-749` and `FEMA P-1050-1`). Rather than stopping at a demo chatbot, the project treats **retrieval ablations, chunk-independent benchmarking, two-stage abstention, citation grounding, and error taxonomy** as the primary engineering deliverables.
+
+![Live Streamlit QA Demo with Citation Grounding](results/demo_screenshot.png)
 
 ---
 
@@ -83,18 +85,38 @@ Full reproducible metrics from `seismic-rag eval` (saved in [ablation_report.md]
 
 ---
 
-## 5. Error Analysis (Observed Cases on `6_section_hybrid_rerank_hdr`)
+## 5. End-to-End Generation, Citation & Faithfulness Evaluation
+
+Evaluated all `50` frozen golden queries end-to-end using `6_section_hybrid_rerank_hdr` (`recall_k=20`, `final_k=8`, Stage-1 threshold `1.0580`) paired with `claude-sonnet-4-6` for answer synthesis and LLM-as-judge scoring (full report and 10-question audit sheet in [generation_report.md](results/generation_report.md)):
+
+| Metric | Result |
+|---|---:|
+| Stage-1 Only Decoy Abstention (`reranker_logit < 1.058`) | 8/10 (80.0%) |
+| **Two-Stage Decoy Abstention (Stage-1 + Claude Abstain)** | **10/10 (100.0%)** |
+| Two-Stage False Abstention (Answerable Queries) | **0/40 (0.0%)** |
+| Citation ID Validity (0 hallucinated `[Cn]` IDs) | **40/40 (100.0%)** |
+| Citation Presence (`>= 1` valid `[Cn]` per answer) | **40/40 (100.0%)** |
+| Cited Page Overlaps Ground-Truth Source | **40/40 (100.0%)** |
+| LLM-Judge Faithfulness (`faithful`) | **39/40 (97.5%)** (`partial: 1`, `unfaithful: 0`) |
+| LLM-Judge Citation Support (`supported`) | **39/40 (97.5%)** (`partial: 1`, `unsupported: 0`) |
+| LLM-Judge Answer Correctness (`correct`) | **38/40 (95.0%)** (`partial: 2`, `incorrect: 0`) |
+
+---
+
+## 6. Error Analysis (Observed Cases on `6_section_hybrid_rerank_hdr`)
 
 1. **Cross-Section / Commentary Saturation (`g_31`, `g_33`, Comparative `R@10 = 0.50`)**:
    - `g_31` asked to compare structural vs. nonstructural MCE performance goals (`C12.1 p.245` vs. `C13.1 p.333`). It retrieved `C13.1` at rank 2, while `INTENT 1.1.3/1.1.5` (`p.41`) and `C11.5` (`p.236`) saturated the remaining top-k slots instead of `C12.1`.
    - `g_33` asked to compare Chapter 24 rationale (`C24.1 p.539`) vs. exclusions (`24.1.1 p.193`). Commentary `C24.1` (`p.539–542`) saturated ranks 1–3, pushing Provisions `p.193` outside top-10.
-2. **Near-Miss Implicit & Terminology Collisions (`g_47`, `g_48`, Decoy False-Passes at `thr = 1.0580`)**:
-   - `g_47` (ANSI/AISC 358 RBS flange cut formula) scored `1.1801` against `FEMA P-749 p.129` (`8.8.3 Moment Frames`), which discusses moment-frame connections conceptually without AISC 358 equations.
-   - `g_48` (implicit decoy asking for FEMA P-749 tsunami inundation map return periods / velocity multipliers) scored `2.7734` against `FEMA P-749 p.97` (`7.2 Design Response Spectra`), illustrating why Stage-2 LLM evidence verification remains essential alongside Stage-1 score gating.
+2. **Two-Stage Abstention in Action (`g_47`, `g_48`)**:
+   - Stage-1 let `g_47` (AISC 358 RBS formula, `logit = 1.1801`) and `g_48` (implicit tsunami return period, `logit = 2.7734`) through due to domain terminology collisions; Stage-2 Claude inspected the chunks and abstained on both, raising decoy abstention from `8/10` to `10/10 (100%)`.
+3. **Partial Table Retrieval & Terminology Nuance (`g_14`, `g_26`)**:
+   - On `g_14`, prose on `p.53` provided the default Site Class D floor (`Fa >= 1.2`) while the split `Table 11.4-1` chunk fell outside `final_k=8`; Claude explicitly issued a partial abstention rather than guessing `Fa = 1.3` from pretraining memory (`faithful`, `partial` correctness).
+   - On `g_26`, the model table framed FEMA P-749's `80%` threshold as a general weak-story stiffness ratio rather than strength/stiffness nuance, flagged as `partial` by the judge.
 
 ---
 
-## 6. Quickstart & Reproduction
+## 7. Quickstart & Reproduction
 
 ```bash
 # 1. Install dependencies (Python 3.12 via uv)
@@ -109,9 +131,10 @@ uv sync --extra dev
 # 4. Run full 8-configuration retrieval & abstention ablation
 .venv/bin/seismic-rag eval
 
-# 5. Query from CLI (retrieval + abstention gate; add ANTHROPIC_API_KEY in .env for Claude synthesis)
+# 5. Query from CLI or run 50-question Claude generation + judge eval (requires ANTHROPIC_API_KEY in .env)
 cp .env.example .env
 .venv/bin/seismic-rag query "What is the vertical seismic load effect Ev equation in FEMA P-1050-1?"
+.venv/bin/seismic-rag eval-generation
 
 # 6. Generate static README figures & standalone English HTML dashboard (docs/index.html)
 .venv/bin/seismic-rag plot
@@ -125,6 +148,6 @@ cp .env.example .env
 
 ---
 
-## 7. License
+## 8. License
 
 MIT License — see [LICENSE](LICENSE).
